@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Members</title></head>
+<body>
+<h1>Members</h1>
+
+<form th:action="@{/members}" method="post">
+    <input name="firstName" placeholder="First name" required>
+    <input name="lastName" placeholder="Last name" required>
+    <select name="sex">
+        <option>Male</option>
+        <option>Female</option>
+    </select>
+    <input name="phone" placeholder="Phone">
+    <input name="email" type="email" placeholder="Email">
+    <select name="branchId">
+        <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.branchName}"></option>
+    </select>
+    <button type="submit">Add member</button>
+</form>
+
+<table border="1" cellpadding="6">
+    <tr><th>ID</th><th>Name</th><th>Sex</th><th>Phone</th><th>Email</th><th>Status</th><th>Joined</th><th>Branch</th></tr>
+    <tr th:each="m : ${members}">
+        <td th:text="${m.id}"></td>
+        <td th:text="${m.firstName + ' ' + m.lastName}"></td>
+        <td th:text="${m.sex}"></td>
+        <td th:text="${m.phone}"></td>
+        <td th:text="${m.email}"></td>
+        <td th:text="${m.status}"></td>
+        <td th:text="${m.joinDate}"></td>
+        <td th:text="${m.branch.branchName}"></td>
+    </tr>
+</table>
+</body>
+</html>
