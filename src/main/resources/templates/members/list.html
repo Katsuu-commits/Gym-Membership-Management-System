@@ -2,6 +2,9 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="UTF-8"><title>Members</title></head>
 <body>
+<p><a th:href="@{/members}">Members</a> | <a th:href="@{/plans}">Plans</a> |
+    <a th:href="@{/subscriptions}">Subscriptions</a> | <a th:href="@{/payments}">Payments</a></p>
+
 <h1>Members</h1>
 
 <form th:action="@{/members}" method="post">
@@ -20,7 +23,7 @@
 </form>
 
 <table border="1" cellpadding="6">
-    <tr><th>ID</th><th>Name</th><th>Sex</th><th>Phone</th><th>Email</th><th>Status</th><th>Joined</th><th>Branch</th></tr>
+    <tr><th>ID</th><th>Name</th><th>Sex</th><th>Phone</th><th>Email</th><th>Status</th><th>Joined</th><th>Branch</th><th>Action</th></tr>
     <tr th:each="m : ${members}">
         <td th:text="${m.id}"></td>
         <td th:text="${m.firstName + ' ' + m.lastName}"></td>
@@ -30,6 +33,16 @@
         <td th:text="${m.status}"></td>
         <td th:text="${m.joinDate}"></td>
         <td th:text="${m.branch.branchName}"></td>
+        <td>
+            <form th:action="@{/members/{id}/delete(id=${m.id})}" method="post"
+                  th:if="${m.status != 'INACTIVE'}">
+                <button type="submit">Deactivate</button>
+            </form>
+            <form th:action="@{/members/{id}/reactivate(id=${m.id})}" method="post"
+                  th:if="${m.status == 'INACTIVE'}">
+                <button type="submit">Reactivate</button>
+            </form>
+        </td>
     </tr>
 </table>
 </body>

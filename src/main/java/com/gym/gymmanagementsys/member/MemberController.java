@@ -32,9 +32,22 @@ public class MemberController {
         memberRepo.save(member);
         return "redirect:/members";
     }
+
+    // Deactivate instead of delete, so subscriptions and payments keep their member
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id) {
-        memberRepo.deleteById(id);
+        Member m = memberRepo.findById(id).orElseThrow();
+        m.setStatus("INACTIVE");
+        memberRepo.save(m);
+        return "redirect:/members";
+    }
+
+    //if i want to Reactivate someone <-------------------------------------
+    @PostMapping("/{id}/reactivate")
+    public String reactivate(@PathVariable Long id) {
+        Member m = memberRepo.findById(id).orElseThrow();
+        m.setStatus("ACTIVE");
+        memberRepo.save(m);
         return "redirect:/members";
     }
 
@@ -60,5 +73,4 @@ public class MemberController {
         memberRepo.save(m);
         return "redirect:/members";
     }
-
 }
