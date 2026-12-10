@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 
 @Service
@@ -35,12 +36,65 @@ public class SubscriptionService {
         this.paymentRepo = paymentRepo;
     }
 
+    // New subscription for a member who has no active one
     @Transactional
     public Subscription subscribe(Long memberId, Long planId, int months, String method) {
-        if (months < 1) throw new IllegalArgumentException("Months must be at least 1.");
-
         Member member = memberRepo.findById(memberId).orElseThrow();
         MembershipPlan plan = planRepo.findById(planId).orElseThrow();
+
+        if (subRepo.existsByMemberIdAndStatusAndEndDateGreaterThanEqual(memberId, "ACTIVE", LocalDate.now()))
+            throw new IllegalArgumentException(
+                    "This member already has an active subscription. Use Change Plan instead.");
+
+        return save(member, plan, months, method, quote(plan, months, BigDecimal.ZERO));
+    }
+
+    // Shows what a plan change would cost, without saving anything
+    @Transactional(readOnly = true)
+    public Quote previewChange(Long subscriptionId, Long newPlanId, int months) {
+        Subscription old = subRepo.findById(subscriptionId).orElseThrow();
+        MembershipPlan newPlan = planRepo.findById(newPlanId).orElseThrow();
+        checkChangeable(old, newPlan);
+        return quote(newPlan, months, creditFor(old, LocalDate.now()));
+    }
+
+    // Switch an active subscription to another plan, with credit for the unused time
+    @Transactional
+    public Subscription changePlan(Long subscriptionId, Long newPlanId, int months, String method) {
+        Subscription old = subRepo.findById(subscriptionId).orElseThrow();
+        MembershipPlan newPlan = planRepo.findById(newPlanId).orElseThrow();
+        checkChangeable(old, newPlan);
+
+        LocalDate today = LocalDate.now();
+        Quote q = quote(newPlan, months, creditFor(old, today));   // before the old one is closed
+
+        // keep the old record for history
+        old.setStatus("CHANGED");
+        old.setEndDate(today);
+        subRepo.save(old);
+
+        return save(old.getMember(), newPlan, months, method, q);
+    }
+
+    private void checkChangeable(Subscription old, MembershipPlan newPlan) {
+        if (!"ACTIVE".equals(old.getStatus()) || old.getEndDate().isBefore(LocalDate.now()))
+            throw new IllegalArgumentException("Only an active subscription can be changed.");
+        if (newPlan.getId().equals(old.getPlan().getId()))
+            throw new IllegalArgumentException("The member is already on this plan.");
+    }
+
+    // credit = what they paid x (days left / total days)
+    private BigDecimal creditFor(Subscription old, LocalDate today) {
+        long totalDays = ChronoUnit.DAYS.between(old.getStartDate(), old.getEndDate());
+        long daysLeft = ChronoUnit.DAYS.between(today, old.getEndDate());
+        if (totalDays <= 0 || daysLeft <= 0) return BigDecimal.ZERO;
+        return old.getTotalAmount()
+                .multiply(BigDecimal.valueOf(daysLeft))
+                .divide(BigDecimal.valueOf(totalDays), 2, RoundingMode.HALF_UP);
+    }
+
+    private Quote quote(MembershipPlan plan, int months, BigDecimal credit) {
+        if (months < 1) throw new IllegalArgumentException("Months must be at least 1.");
 
         LocalDate today = LocalDate.now();
         BigDecimal base = plan.getMonthlyPrice().multiply(BigDecimal.valueOf(months));
@@ -57,6 +111,16 @@ public class SubscriptionService {
                     .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
         }
 
+        // credit can never push the total below zero
+        BigDecimal afterDiscount = base.subtract(off);
+        BigDecimal usedCredit = credit.min(afterDiscount);
+        return new Quote(plan, base, best, off, usedCredit, afterDiscount.subtract(usedCredit));
+    }
+
+    private Subscription save(Member member, MembershipPlan plan, int months,
+                              String method, Quote q) {
+        LocalDate today = LocalDate.now();
+
         Subscription sub = new Subscription();
         sub.setMember(member);
         sub.setPlan(plan);
@@ -64,22 +128,23 @@ public class SubscriptionService {
         sub.setStartDate(today);
         sub.setEndDate(today.plusMonths(months));
         sub.setStatus("ACTIVE");
-        sub.setBaseAmount(base);
-        sub.setDiscountAmount(off);
-        sub.setTotalAmount(base.subtract(off));
+        sub.setBaseAmount(q.getBase());
+        sub.setDiscountAmount(q.getDiscountAmount());
+        sub.setCreditApplied(q.getCredit());
+        sub.setTotalAmount(q.getTotal());
 
-        if (best != null) {
+        if (q.getDiscount() != null) {
             SubscriptionDiscount sd = new SubscriptionDiscount();
             sd.setSubscription(sub);
-            sd.setDiscount(best);
-            sd.setAmountOff(off);
+            sd.setDiscount(q.getDiscount());
+            sd.setAmountOff(q.getDiscountAmount());
             sub.getDiscounts().add(sd);
         }
         subRepo.save(sub);
 
         Payment p = new Payment();
         p.setSubscription(sub);
-        p.setAmount(sub.getTotalAmount());
+        p.setAmount(q.getTotal());
         p.setMethod(method);
         p.setStatus("PAID");
         p.setPaidAt(LocalDateTime.now());

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Change Plan</title></head>
+<body>
+<p><a th:href="@{/members}">Members</a> | <a th:href="@{/plans}">Plans</a> |
+    <a th:href="@{/subscriptions}">Subscriptions</a> | <a th:href="@{/payments}">Payments</a></p>
+
+<h1>Change Plan</h1>
+<p th:if="${error}" th:text="${error}" style="color:red"></p>
+
+<p>
+    <b th:text="${sub.member.firstName + ' ' + sub.member.lastName}"></b><br>
+    Current plan: <b th:text="${sub.plan.name}"></b>,
+    paid ₱<span th:text="${#numbers.formatDecimal(sub.totalAmount,1,'COMMA',2,'POINT')}"></span>,
+    valid until <span th:text="${sub.endDate}"></span>
+</p>
+
+<h3>1. Choose the new plan</h3>
+<form th:action="@{/subscriptions/{id}/change(id=${sub.id})}" method="get">
+    <select name="planId">
+        <option th:each="p : ${plans}" th:value="${p.id}" th:text="${p.name}"
+                th:selected="${p.id == planId}"></option>
+    </select>
+    <input name="months" type="number" min="1" th:value="${months}" style="width:60px"> month(s)
+    <button type="submit">Preview</button>
+</form>
+
+<div th:if="${quote}">
+    <h3>2. Check the price</h3>
+    <table border="1" cellpadding="6">
+        <tr><td th:text="${quote.plan.name + ' x ' + months + ' month(s)'}"></td>
+            <td>₱<span th:text="${#numbers.formatDecimal(quote.base,1,'COMMA',2,'POINT')}"></span></td></tr>
+        <tr th:if="${quote.discount != null}">
+            <td th:text="${quote.discount.name + ' (-' + quote.discount.percent + '%)'}"></td>
+            <td>-₱<span th:text="${#numbers.formatDecimal(quote.discountAmount,1,'COMMA',2,'POINT')}"></span></td></tr>
+        <tr><td>Credit from current plan (unused days)</td>
+            <td>-₱<span th:text="${#numbers.formatDecimal(quote.credit,1,'COMMA',2,'POINT')}"></span></td></tr>
+        <tr><td><b>Total to pay</b></td>
+            <td><b>₱<span th:text="${#numbers.formatDecimal(quote.total,1,'COMMA',2,'POINT')}"></span></b></td></tr>
+    </table>
+
+    <h3>3. Confirm</h3>
+    <form th:action="@{/subscriptions/{id}/change(id=${sub.id})}" method="post">
+        <input type="hidden" name="planId" th:value="${planId}">
+        <input type="hidden" name="months" th:value="${months}">
+        <select name="method">
+            <option>CASH</option><option>GCASH</option><option>CARD</option>
+        </select>
+        <button type="submit">Confirm and pay</button>
+    </form>
+</div>
+
+<p><a th:href="@{/subscriptions}">Back to subscriptions</a></p>
+</body>
+</html>

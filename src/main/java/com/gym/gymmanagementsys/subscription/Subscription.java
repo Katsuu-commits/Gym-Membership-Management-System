@@ -22,11 +22,12 @@ public class Subscription {
     private LocalDate startDate;
     private LocalDate endDate;
     private int months;
-    private String status;                     // ACTIVE, EXPIRED
+    private String status;                     // ACTIVE, CHANGED, EXPIRED
 
     // price snapshot, so later price changes don't rewrite old records
     @Column(precision = 10, scale = 2) private BigDecimal baseAmount;
     @Column(precision = 10, scale = 2) private BigDecimal discountAmount;
+    @Column(precision = 10, scale = 2) private BigDecimal creditApplied;   // credit from a previous plan
     @Column(precision = 10, scale = 2) private BigDecimal totalAmount;
 
     @OneToMany(mappedBy = "subscription", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
@@ -50,6 +51,8 @@ public class Subscription {
     public void setBaseAmount(BigDecimal baseAmount) { this.baseAmount = baseAmount; }
     public BigDecimal getDiscountAmount() { return discountAmount; }
     public void setDiscountAmount(BigDecimal discountAmount) { this.discountAmount = discountAmount; }
+    public BigDecimal getCreditApplied() { return creditApplied == null ? BigDecimal.ZERO : creditApplied; }
+    public void setCreditApplied(BigDecimal creditApplied) { this.creditApplied = creditApplied; }
     public BigDecimal getTotalAmount() { return totalAmount; }
     public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
     public List<SubscriptionDiscount> getDiscounts() { return discounts; }

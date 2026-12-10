@@ -6,6 +6,7 @@
     <a th:href="@{/subscriptions}">Subscriptions</a> | <a th:href="@{/payments}">Payments</a></p>
 
 <h1>Members</h1>
+<p th:if="${error}" th:text="${error}" style="color:red"></p>
 
 <form th:action="@{/members}" method="post">
     <input name="firstName" placeholder="First name" required>
@@ -34,13 +35,22 @@
         <td th:text="${m.joinDate}"></td>
         <td th:text="${m.branch.branchName}"></td>
         <td>
-            <form th:action="@{/members/{id}/delete(id=${m.id})}" method="post"
-                  th:if="${m.status != 'INACTIVE'}">
+            <a th:href="@{/members/{id}/edit(id=${m.id})}">Edit</a>
+
+            <form th:action="@{/members/{id}/deactivate(id=${m.id})}" method="post"
+                  th:if="${m.status != 'INACTIVE'}" style="display:inline">
                 <button type="submit">Deactivate</button>
             </form>
+
             <form th:action="@{/members/{id}/reactivate(id=${m.id})}" method="post"
-                  th:if="${m.status == 'INACTIVE'}">
+                  th:if="${m.status == 'INACTIVE'}" style="display:inline">
                 <button type="submit">Reactivate</button>
+            </form>
+
+            <form th:action="@{/members/{id}/delete(id=${m.id})}" method="post"
+                  style="display:inline"
+                  onsubmit="return confirm('Permanently delete this member?')">
+                <button type="submit">Delete</button>
             </form>
         </td>
     </tr>
