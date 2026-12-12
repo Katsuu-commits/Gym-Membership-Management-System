@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Subscriptions</title></head>
+<body>
+<p><a th:href="@{/members}">Members</a> | <a th:href="@{/plans}">Plans</a> |
+    <a th:href="@{/subscriptions}">Subscriptions</a> | <a th:href="@{/payments}">Payments</a></p>
+
+<h1>Subscriptions</h1>
+<p th:if="${error}" th:text="${error}" style="color:red"></p>
+
+<h2>New subscription</h2>
+<p th:if="${#lists.isEmpty(availableMembers)}">Every member already has an active subscription.</p>
+<form th:unless="${#lists.isEmpty(availableMembers)}" th:action="@{/subscriptions}" method="post">
+    <select name="memberId">
+        <option th:each="m : ${availableMembers}" th:value="${m.id}"
+                th:text="${m.firstName + ' ' + m.lastName}"></option>
+    </select>
+    <select name="planId">
+        <option th:each="p : ${plans}" th:value="${p.id}" th:text="${p.name}"></option>
+    </select>
+    <input name="months" type="number" min="1" value="1" style="width:60px"> month(s)
+    <select name="method">
+        <option>CASH</option><option>GCASH</option><option>CARD</option>
+    </select>
+    <button type="submit">Subscribe and pay</button>
+</form>
+
+<h2>Current subscriptions</h2>
+<table border="1" cellpadding="6">
+    <tr><th>Member</th><th>Plan</th><th>Started</th><th>Ends</th><th>Paid</th><th>Action</th></tr>
+    <tr th:each="s : ${current}">
+        <td th:text="${s.member.firstName + ' ' + s.member.lastName}"></td>
+        <td th:text="${s.plan.name}"></td>
+        <td th:text="${s.startDate}"></td>
+        <td th:text="${s.endDate}"></td>
+        <td>
+            ₱<span th:text="${#numbers.formatDecimal(s.totalAmount,1,'COMMA',2,'POINT')}"></span>
+            <br><small th:if="${!#lists.isEmpty(s.discounts)}"
+                       th:text="${s.discounts[0].discount.name}"></small>
+            <small th:if="${s.creditApplied.signum() > 0}">(plan change credit applied)</small>
+        </td>
+        <td>
+            <form th:action="@{/subscriptions/{id}/change(id=${s.id})}" method="get">
+                <button type="submit">Change Plan</button>
+            </form>
+        </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(current)}"><td colspan="6">No active subscriptions yet.</td></tr>
+</table>
+
+<br>
+<details>
+    <summary>Past subscriptions (<span th:text="${#lists.size(past)}"></span>)</summary>
+    <table border="1" cellpadding="6">
+        <tr><th>Member</th><th>Plan</th><th>Started</th><th>Ended</th><th>Paid</th><th>Status</th></tr>
+        <tr th:each="s : ${past}">
+            <td th:text="${s.member.firstName + ' ' + s.member.lastName}"></td>
+            <td th:text="${s.plan.name}"></td>
+            <td th:text="${s.startDate}"></td>
+            <td th:text="${s.endDate}"></td>
+            <td>₱<span th:text="${#numbers.formatDecimal(s.totalAmount,1,'COMMA',2,'POINT')}"></span></td>
+            <td th:text="${s.status == 'ACTIVE' ? 'EXPIRED' : s.status}"></td>
+        </tr>
+    </table>
+</details>
+</body>
+</html>

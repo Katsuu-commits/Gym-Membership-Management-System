@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><title>Membership Plans</title>
+    <style>
+        .cards { display:flex; gap:16px; flex-wrap:wrap; }
+        .card { border:1px solid #999; border-radius:8px; padding:16px; width:260px; }
+        .price { font-size:1.6em; font-weight:bold; }
+    </style>
+</head>
+<body>
+<p><a th:href="@{/members}">Members</a> | <a th:href="@{/plans}">Plans</a> |
+    <a th:href="@{/subscriptions}">Subscriptions</a> | <a th:href="@{/payments}">Payments</a></p>
+
+<h1>Membership Plans</h1>
+<div class="cards">
+    <div class="card" th:each="p : ${plans}">
+        <h2 th:text="${p.name}"></h2>
+        <div class="price">₱<span th:text="${#numbers.formatDecimal(p.monthlyPrice,1,'COMMA',2,'POINT')}"></span> / month</div>
+        <p th:text="${p.description}"></p>
+        <ul>
+            <li th:each="pb : ${p.planBenefits}">
+                <b th:text="${pb.benefit.name}"></b>: <span th:text="${pb.detail}"></span>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<h2>Discounts and Promos</h2>
+<table border="1" cellpadding="6">
+    <tr><th>Promo</th><th>Discount</th><th>When</th></tr>
+    <tr th:each="d : ${discounts}" th:if="${d.active}">
+        <td th:text="${d.name}"></td>
+        <td th:text="${d.percent} + '%'"></td>
+        <td th:text="${d.windowLabel}"></td>
+    </tr>
+</table>
+</body>
+</html>

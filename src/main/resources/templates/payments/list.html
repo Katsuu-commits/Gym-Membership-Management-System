@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Payments</title></head>
+<body>
+<p><a th:href="@{/members}">Members</a> | <a th:href="@{/plans}">Plans</a> |
+    <a th:href="@{/subscriptions}">Subscriptions</a> | <a th:href="@{/payments}">Payments</a></p>
+
+<h1>Payments</h1>
+<table border="1" cellpadding="6">
+    <tr><th>ID</th><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Paid at</th></tr>
+    <tr th:each="p : ${payments}">
+        <td th:text="${p.id}"></td>
+        <td th:text="${p.subscription.member.firstName + ' ' + p.subscription.member.lastName}"></td>
+        <td th:text="${p.subscription.plan.name}"></td>
+        <td th:text="${p.amount}"></td>
+        <td th:text="${p.method}"></td>
+        <td th:text="${p.status}"></td>
+        <td th:text="${p.paidAt}"></td>
+    </tr>
+</table>
+</body>
+</html>
