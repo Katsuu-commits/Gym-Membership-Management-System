@@ -1,59 +1,136 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>Members</title></head>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Members</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
 <body>
-<p><a th:href="@{/members}">Members</a> | <a th:href="@{/plans}">Plans</a> |
-    <a th:href="@{/subscriptions}">Subscriptions</a> | <a th:href="@{/payments}">Payments</a></p>
 
-<h1>Members</h1>
-<p th:if="${error}" th:text="${error}" style="color:red"></p>
+<header class="navbar">
+    <a class="brand" th:href="@{/members}">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        Lami na Tao Gym
+    </a>
+    <nav class="nav-links">
+        <a class="active" th:href="@{/members}">Members</a>
+        <a th:href="@{/plans}">Plans</a>
+        <a th:href="@{/subscriptions}">Subscriptions</a>
+        <a th:href="@{/payments}">Payments</a>
+    </nav>
+</header>
 
-<form th:action="@{/members}" method="post">
-    <input name="firstName" placeholder="First name" required>
-    <input name="lastName" placeholder="Last name" required>
-    <select name="sex">
-        <option>Male</option>
-        <option>Female</option>
-    </select>
-    <input name="phone" placeholder="Phone">
-    <input name="email" type="email" placeholder="Email">
-    <select name="branchId">
-        <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.branchName}"></option>
-    </select>
-    <button type="submit">Add member</button>
-</form>
+<main class="container">
+    <div class="page-head">
+        <h1>Members</h1>
+        <span class="count"><span th:text="${#lists.size(members)}">0</span> total</span>
+    </div>
 
-<table border="1" cellpadding="6">
-    <tr><th>ID</th><th>Name</th><th>Sex</th><th>Phone</th><th>Email</th><th>Status</th><th>Joined</th><th>Branch</th><th>Action</th></tr>
-    <tr th:each="m : ${members}">
-        <td th:text="${m.id}"></td>
-        <td th:text="${m.firstName + ' ' + m.lastName}"></td>
-        <td th:text="${m.sex}"></td>
-        <td th:text="${m.phone}"></td>
-        <td th:text="${m.email}"></td>
-        <td th:text="${m.status}"></td>
-        <td th:text="${m.joinDate}"></td>
-        <td th:text="${m.branch.branchName}"></td>
-        <td>
-            <a th:href="@{/members/{id}/edit(id=${m.id})}">Edit</a>
+    <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
 
-            <form th:action="@{/members/{id}/deactivate(id=${m.id})}" method="post"
-                  th:if="${m.status != 'INACTIVE'}" style="display:inline">
-                <button type="submit">Deactivate</button>
-            </form>
+    <section class="panel">
+        <h2>Add a member</h2>
+        <form th:action="@{/members}" method="post" class="form-grid">
+            <div class="field">
+                <label for="firstName">First name</label>
+                <input id="firstName" name="firstName" placeholder="First name" required>
+            </div>
+            <div class="field">
+                <label for="lastName">Last name</label>
+                <input id="lastName" name="lastName" placeholder="Last name" required>
+            </div>
+            <div class="field">
+                <label for="sex">Sex</label>
+                <select id="sex" name="sex">
+                    <option>Male</option>
+                    <option>Female</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="phone">Phone</label>
+                <input id="phone" name="phone" placeholder="09123456789">
+            </div>
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" placeholder="name@example.com">
+            </div>
+            <div class="field">
+                <label for="branchId">Branch</label>
+                <select id="branchId" name="branchId">
+                    <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.branchName}"></option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Add member</button>
+        </form>
+    </section>
 
-            <form th:action="@{/members/{id}/reactivate(id=${m.id})}" method="post"
-                  th:if="${m.status == 'INACTIVE'}" style="display:inline">
-                <button type="submit">Reactivate</button>
-            </form>
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Sex</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th>Branch</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="m : ${members}">
+                <td class="muted" th:text="${m.id}"></td>
+                <td>
+                    <div class="person">
+                        <span class="avatar"
+                              th:text="${#strings.toUpperCase(#strings.substring(m.firstName,0,1) + #strings.substring(m.lastName,0,1))}"></span>
+                        <span th:text="${m.firstName + ' ' + m.lastName}"></span>
+                    </div>
+                </td>
+                <td th:text="${m.sex}"></td>
+                <td th:text="${m.phone}"></td>
+                <td class="muted" th:text="${m.email}"></td>
+                <td>
+                    <span class="pill"
+                          th:classappend="${m.status == 'ACTIVE'} ? 'pill-active' : 'pill-inactive'"
+                          th:text="${m.status}"></span>
+                </td>
+                <td class="nowrap" th:text="${m.joinDate}"></td>
+                <td class="nowrap" th:text="${m.branch.branchName}"></td>
+                <td>
+                    <div class="actions">
+                        <a class="btn btn-sm btn-ghost" th:href="@{/members/{id}/edit(id=${m.id})}">Edit</a>
 
-            <form th:action="@{/members/{id}/delete(id=${m.id})}" method="post"
-                  style="display:inline"
-                  onsubmit="return confirm('Permanently delete this member?')">
-                <button type="submit">Delete</button>
-            </form>
-        </td>
-    </tr>
-</table>
+                        <form th:action="@{/members/{id}/deactivate(id=${m.id})}" method="post"
+                              th:if="${m.status != 'INACTIVE'}">
+                            <button type="submit" class="btn btn-sm btn-ghost">Deactivate</button>
+                        </form>
+
+                        <form th:action="@{/members/{id}/reactivate(id=${m.id})}" method="post"
+                              th:if="${m.status == 'INACTIVE'}">
+                            <button type="submit" class="btn btn-sm btn-ghost">Reactivate</button>
+                        </form>
+
+                        <form th:action="@{/members/{id}/delete(id=${m.id})}" method="post"
+                              onsubmit="return confirm('Permanently delete this member?')">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(members)}">
+                <td colspan="9" class="empty">No members yet. Add your first member above.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
 </body>
 </html>
